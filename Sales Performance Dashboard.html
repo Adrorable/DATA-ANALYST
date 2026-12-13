@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sales Dashboard</title>
+<meta name="claude:search" content="Interactive Power BI style sales dashboard for 48 cleaned electronics orders in India (Jan–Feb 2026). Shows revenue, orders, units and average order value with charts by product, city, sales mode and week, plus clickable slicers and a top orders table. Also called a sales analytics report or BI dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f2f1;--card:#fff;--tx:#201f1e;--mu:#605e5c;--bd:#e1dfdd;--a:#118dff;--a2:#12239e;--a3:#e66c37;--a4:#6b007b;--a5:#e044a7;--a6:#744ec2;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1a19;--card:#292827;--tx:#f3f2f1;--mu:#a19f9d;--bd:#3b3a39;--a2:#5b7bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1a19;--card:#292827;--tx:#f3f2f1;--mu:#a19f9d;--bd:#3b3a39;--a2:#5b7bff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,Arial,sans-serif;font-size:14px}
+header{background:#f2c811;color:#201f1e;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+h1{font-size:18px;margin:0}header span{font-size:12px}
+button{font:inherit;cursor:pointer}
+.wrap{padding:14px 20px;max-width:1300px;margin:auto}
+.slicers{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.sl{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:8px 10px;flex:1;min-width:210px}
+.sl b{display:block;font-size:11px;color:var(--mu);text-transform:uppercase;margin-bottom:6px}
+.chip{border:1px solid var(--bd);background:transparent;color:var(--tx);border-radius:14px;padding:2px 10px;margin:2px 2px 0 0;font-size:12px}
+.chip.on{background:var(--a);border-color:var(--a);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.k{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--a);border-radius:6px;padding:10px 14px}
+.k small{color:var(--mu)}.k div{font-size:26px;font-weight:600;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:10px 12px}
+.c h2{font-size:13px;margin:0 0 6px;color:var(--mu);font-weight:600}
+.c canvas{max-height:260px}
+.tw{overflow-x:auto;max-height:290px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}th{position:sticky;top:0;background:var(--card);color:var(--mu)}td.n,th.n{text-align:right}
+.note{color:var(--mu);font-size:11px;margin-top:12px}
+</style></head><body>
+<header><h1>📊 Sales Performance Dashboard</h1><span id="rng"></span><button class="chip" id="rst">Reset filters</button></header>
+<div class="wrap">
+<div class="slicers" id="sl"></div>
+<div class="kpis" id="k"></div>
+<div class="grid">
+<div class="c"><h2>Revenue by product (₹)</h2><canvas id="c1"></canvas></div>
+<div class="c"><h2>Weekly revenue trend (₹)</h2><canvas id="c2"></canvas></div>
+<div class="c"><h2>Revenue by sales mode</h2><canvas id="c3"></canvas></div>
+<div class="c"><h2>Top 8 cities by revenue (₹)</h2><canvas id="c4"></canvas></div>
+<div class="c" style="grid-column:1/-1"><h2>Top orders</h2><div class="tw"><table id="t"></table></div></div>
+</div>
+<p class="note">Data cleaning: 2 duplicate orders hataye, 1 negative price (-500 → 500) theek kiya, 1 missing quantity ko 1 maana, dates/city/product/mode ke spelling standardise kiye (50 → 48 orders). Chart par click karke bhi filter kar sakte ho.</p>
+</div>
+<script>
+const D=[[1001,"Aarav Sharma","Delhi","Laptop",1,55000,"2026-01-05","Online"],[1002,"Priya Verma","Mumbai","Mobile",2,18000,"2026-01-05","Store"],[1003,"Rohan Gupta","Lucknow","Headphones",1,2500,"2026-01-07","Online"],[1004,"Neha Singh","Kanpur","Keyboard",2,1200,"2026-01-08","Store"],[1005,"Kabir Khan","Delhi","Mouse",3,500,"2026-01-09","Online"],[1006,"Isha Patel","Jaipur","Monitor",1,12000,"2026-01-10","Website"],[1007,"Dev Mehta","Pune","Laptop",1,58000,"2026-01-11","Online"],[1008,"Ananya Das","Kolkata","Mobile",1,22000,"2026-01-12","Store"],[1009,"Vikram Rao","Hyderabad","Headphones",2,2400,"2026-01-13","Online"],[1010,"Meera Joshi","Bhopal","Keyboard",1,1500,"2026-01-14","Store"],[1011,"Arjun Nair","Chennai","Mouse",2,450,"2026-01-15","Online"],[1012,"Sara Ali","Lucknow","Monitor",1,13500,"2026-01-16","Website"],[1013,"Kunal Roy","Delhi","Laptop",1,55000,"2026-01-17","Online"],[1014,"Tanya Kapoor","Mumbai","Mobile",2,19000,"2026-01-18","Store"],[1015,"Aditya Jain","Noida","Headphones",1,2600,"2026-01-19","Online"],[1016,"Pooja Mishra","Kanpur","Keyboard",2,1300,"2026-01-20","Store"],[1017,"Rahul Sinha","Patna","Mouse",1,550,"2026-01-21","Online"],[1018,"Simran Kaur","Chandigarh","Monitor",1,12500,"2026-01-22","Website"],[1019,"Nikhil Bose","Kolkata","Laptop",1,60000,"2026-01-23","Online"],[1020,"Aditi Rao","Hyderabad","Mobile",1,21000,"2026-01-24","Store"],[1021,"Manav Tiwari","Lucknow","Headphones",2,2500,"2026-01-25","Online"],[1022,"Riya Sen","Jaipur","Keyboard",1,1400,"2026-01-26","Store"],[1023,"Sahil Arora","Delhi","Mouse",2,500,"2026-01-27","Online"],[1024,"Diya Roy","Pune","Monitor",1,14000,"2026-01-28","Website"],[1025,"Aman Yadav","Varanasi","Laptop",1,54000,"2026-01-29","Online"],[1026,"Nisha Kumari","Varanasi","Mobile",1,20000,"2026-01-30","Store"],[1027,"Ritesh Pal","Agra","Headphones",1,2300,"2026-01-31","Online"],[1028,"Sana Sheikh","Indore","Keyboard",2,1250,"2026-02-01","Store"],[1029,"Yash Malhotra","Delhi","Mouse",3,500,"2026-02-02","Online"],[1030,"Ira Chawla","Noida","Monitor",1,13000,"2026-02-03","Website"],[1033,"Maya Kapoor","Gurugram","Mobile",2,19500,"2026-02-04","Store"],[1034,"Om Prakash","Prayagraj","Laptop",1,52000,"2026-02-05","Online"],[1035,"Zoya Khan","Bareilly","Headphones",2,2200,"2026-02-06","Website"],[1036,"Harsh Vardhan","Meerut","Keyboard",1,1100,"2026-02-07","Store"],[1037,"Ishita Bose","Kolkata","Mobile",1,20500,"2026-02-08","Online"],[1038,"Raghav Bansal","Noida","Mouse",2,480,"2026-02-09","Store"],[1039,"Kritika Sen","Jaipur","Monitor",1,12800,"2026-02-10","Website"],[1040,"Samar Khan","Patna","Laptop",1,57000,"2026-02-11","Online"],[1041,"Nitin Kumar","Delhi","Mobile",2,18500,"2026-02-12","Store"],[1042,"Ayesha Noor","Lucknow","Keyboard",1,1350,"2026-02-13","Online"],[1043,"Gaurav Tripathi","Kanpur","Mouse",2,520,"2026-02-14","Store"],[1044,"  Pallavi Shah ","Mumbai","Monitor",1,13200,"2026-02-15","Website"],[1045,"Eshan Verma","Agra","Laptop",1,56000,"2026-02-16","Online"],[1046,"Tara Sethi","Pune","Mobile",1,21500,"2026-02-17","Store"],[1047,"Akhil Reddy","Hyderabad","Headphones",1,2550,"2026-02-18","Online"],[1048,"Lavanya Iyer","Chennai","Keyboard",2,1450,"2026-02-19","Website"],[1049,"Rehan Ahmed","Varanasi","Mouse",1,490,"2026-02-20","Online"],[1050,"Sia Malhotra","Bhopal","Monitor",1,13800,"2026-02-21","Website"]].map(r=>({id:r[0],cust:r[1],city:r[2],prod:r[3],q:r[4],p:r[5],date:r[6],mode:r[7],rev:r[4]*r[5],mon:r[6].slice(0,7)}));
+const F={prod:new Set(),city:new Set(),mode:new Set(),mon:new Set()};
+const fmt=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const COL=['#118dff','#12239e','#e66c37','#6b007b','#e044a7','#744ec2','#1aab40','#d9b300'];
+const MN={'2026-01':'Jan 2026','2026-02':'Feb 2026'};
+const uniq=k=>[...new Set(D.map(r=>r[k]))].sort();
+function flt(skip){return D.filter(r=>Object.keys(F).every(k=>k===skip||!F[k].size||F[k].has(r[k])))}
+function slic(){const el=document.getElementById('sl');el.innerHTML='';
+[['prod','Product'],['city','City'],['mode','Sales mode'],['mon','Month']].forEach(([k,l])=>{
+const s=document.createElement('div');s.className='sl';s.innerHTML='<b>'+l+'</b>';
+uniq(k).forEach(v=>{const b=document.createElement('button');b.className='chip'+(F[k].has(v)?' on':'');b.textContent=k==='mon'?MN[v]:v;b.onclick=()=>tog(k,v);s.appendChild(b)});el.appendChild(s)})}
+function tog(k,v){F[k].has(v)?F[k].delete(v):F[k].add(v);draw()}
+document.getElementById('rst').onclick=()=>{Object.values(F).forEach(s=>s.clear());draw()};
+const ch={};
+function agg(rows,k){const m={};rows.forEach(r=>m[r[k]]=(m[r[k]]||0)+r.rev);return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function wk(d){const dt=new Date(d+'T00:00:00');const day=(dt.getDay()+6)%7;dt.setDate(dt.getDate()-day);return dt.toISOString().slice(0,10)}
+function mk(id,cfg){const tx=getComputedStyle(document.documentElement).getPropertyValue('--mu').trim()||'#888';Chart.defaults.color=tx;Chart.defaults.borderColor='rgba(128,128,128,.2)';if(ch[id])ch[id].destroy();ch[id]=new Chart(document.getElementById(id),cfg)}
+function bar(id,k,rows,horiz,max){const a=agg(rows,k).slice(0,max||99);
+mk(id,{type:'bar',data:{labels:a.map(x=>x[0]),datasets:[{data:a.map(x=>x[1]),backgroundColor:a.map(x=>F[k].size&&!F[k].has(x[0])?'#9993':COL[0])}]},
+options:{indexAxis:horiz?'y':'x',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.raw)}}},scales:{[horiz?'x':'y']:{ticks:{callback:v=>v>=1000?v/1000+'k':v}}},onClick:(e,el)=>{if(el.length)tog(k,a[el[0].index][0])}}})}
+function draw(){slic();const R=flt();
+const rev=R.reduce((s,r)=>s+r.rev,0),u=R.reduce((s,r)=>s+r.q,0);
+document.getElementById('k').innerHTML=[['Total revenue',fmt(rev)],['Orders',R.length],['Units sold',u],['Avg order value',R.length?fmt(rev/R.length):'–'],['Cities',new Set(R.map(r=>r.city)).size]].map(x=>'<div class="k"><small>'+x[0]+'</small><div>'+x[1]+'</div></div>').join('');
+const ds=D.map(r=>r.date).sort();document.getElementById('rng').textContent=ds[0]+' → '+ds[ds.length-1];
+bar('c1','prod',flt('prod'));bar('c4','city',flt('city'),true,8);
+const w={};R.forEach(r=>{const k=wk(r.date);w[k]=(w[k]||0)+r.rev});const wl=Object.keys(w).sort();
+mk('c2',{type:'line',data:{labels:wl.map(x=>'Wk '+x.slice(5)),datasets:[{data:wl.map(x=>w[x]),borderColor:COL[0],backgroundColor:'#118dff33',fill:true,tension:.3}]},options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.raw)}}},scales:{y:{ticks:{callback:v=>v/1000+'k'}}}}});
+const m=agg(flt('mode'),'mode');
+mk('c3',{type:'doughnut',data:{labels:m.map(x=>x[0]),datasets:[{data:m.map(x=>x[1]),backgroundColor:m.map((x,i)=>F.mode.size&&!F.mode.has(x[0])?'#9993':COL[i]),borderWidth:0}]},options:{plugins:{legend:{position:'right'},tooltip:{callbacks:{label:c=>c.label+': '+fmt(c.raw)}}},onClick:(e,el)=>{if(el.length)tog('mode',m[el[0].index][0])}}});
+const t=[...R].sort((a,b)=>b.rev-a.rev).slice(0,10);
+document.getElementById('t').innerHTML='<tr><th>Order</th><th>Customer</th><th>City</th><th>Product</th><th>Mode</th><th>Date</th><th class="n">Qty</th><th class="n">Revenue</th></tr>'+t.map(r=>'<tr><td>'+r.id+'</td><td>'+r.cust+'</td><td>'+r.city+'</td><td>'+r.prod+'</td><td>'+r.mode+'</td><td>'+r.date+'</td><td class="n">'+r.q+'</td><td class="n">'+fmt(r.rev)+'</td></tr>').join('')}
+draw();
+</script></body></html>
